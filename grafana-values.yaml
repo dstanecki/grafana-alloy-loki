@@ -1,0 +1,52 @@
+# grafana-values.yaml
+service:
+  type: NodePort
+  port: 80    # chart maps to container port 3000 internally
+
+# No PVCs
+persistence:
+  enabled: false
+
+# Preconfigure a Loki datasource pointing at the in-cluster service
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        type: loki
+        access: proxy
+        url: http://loki-gateway.system.svc.cluster.local
+        isDefault: true
+
+# Load dashboards from ConfigMaps in the `system` namespace
+sidecar:
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: "1"
+    searchNamespace: "system"       # scan only the system namespace (use "ALL" if Grafana runs elsewhere)
+    folder: /var/lib/grafana/dashboards/default
+    provider:
+      name: sidecarProvider
+      orgid: 1
+      folder: ""                    # root folder in Grafana
+      type: file
+      disableDelete: false
+      allowUiUpdates: true
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+readinessProbe:
+  httpGet:
+    path: /api/health
+    port: 3000
+livenessProbe:
+  httpGet:
+    path: /api/health
+    port: 3000
